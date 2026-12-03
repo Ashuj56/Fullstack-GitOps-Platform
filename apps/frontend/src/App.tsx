@@ -61,6 +61,9 @@ export default function App() {
           <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>
             React + FastAPI + Supabase Cloud + ArgoCD + Prometheus
           </p>
+          <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>
+            Testing and Breaking the Apps
+          </p>
         </div>
         <div style={{ textAlign: 'right', fontSize: '0.875rem' }}>
           <div>API Health: <strong>{health.toUpperCase()}</strong></div>
