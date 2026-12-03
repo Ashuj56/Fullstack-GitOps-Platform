@@ -131,6 +131,11 @@ az keyvault secret set --vault-name <key_vault_name> --name supabase-service-rol
 
 ---
 
-## Verification
+## Results & Verification
 
-See **[Test Report.md](./Test%20Report.md)** for post-deployment tests covering pod recovery, ArgoCD drift self-healing, load testing, and OIDC CI/CD rollbacks.
+- **Load Test (`ab -n 5000 -c 50`):** 5,000/5,000 HTTPS requests succeeded (`0` failed), **365ms** median processing time (`396ms` mean).
+- **Cluster Utilization Under Load:** **0.895%** CPU (of requests) / **0.179%** CPU (of limits), **25.8%** memory (of requests) / **6.44%** memory (of limits) in the `app` namespace.
+- **Pod Recovery:** Deleted pods recreated and reached `Running 1/1` in **11–13s** with zero downtime.
+- **CI/CD Pipeline:** End-to-end test, OIDC login, ACR build/push, and GitOps tag update completed in **1m 28s** with **0** static secrets stored.
+
+See **[Test Report.md](./Test%20Report.md)** for full details and screenshots of pod recovery, ArgoCD drift self-healing, load testing, and OIDC CI/CD rollbacks.

@@ -14,6 +14,20 @@ This report covers the checks we ran on the live AKS deployment to verify pod re
 
 ---
 
+## Measured Results
+
+| Metric | Observed Value | Source |
+| --- | --- | --- |
+| Load test (`ab -n 5000 -c 50`) | **5,000 / 5,000** succeeded (`0` failed) | `ab` benchmark |
+| Server processing latency | **365ms** median (`396ms` mean) | `ab` connection times |
+| Pod CPU usage under load | **0.895%** of requests (**0.179%** of limits) | Grafana (`app` namespace) |
+| Pod memory usage under load | **25.8%** of requests (**6.44%** of limits) | Grafana (`app` namespace) |
+| Pod crash recovery time | **11–13s** to `Running 1/1` (`0` downtime) | `kubectl get pods -n app -w` |
+| OIDC CI/CD pipeline duration | **1m 28s** (test, build, ACR push, GitOps sync) | GitHub Actions |
+| Static secrets in Git / K8s | **0** (Entra ID OIDC + Key Vault CSI) | Repo & cluster config |
+
+---
+
 ## Test Summary
 
 | # | Test | Command / Action | Result |
@@ -45,8 +59,11 @@ kubectl delete pod backend-69cfb7879c-grj95 -n app
 **Screenshot:**
 <!-- Add screenshot below -->
 ![Test 1 - Pod Recovery](./docs/Pod%20recovery1.png)
+
 ![Test 1 - Pod Recovery](./docs/Pod%20recovery2.png)
+
 ![Test 1 - Pod Recovery](./docs/Pod%20recovery3.png)
+
 ![Test 1 - Pod Recovery](./docs/Pod%20recovery2.png)
 
 ---
@@ -66,8 +83,11 @@ kubectl scale deployment frontend -n app --replicas=0
 **Screenshot:**
 <!-- Add screenshot below -->
 ![Test 2 - ArgoCD Self-Healing](./docs/Self%20heal1.png)
+
 ![Test 2 - ArgoCD Self-Healing](./docs/Self%20heal2.png)
+
 ![Test 2 - ArgoCD Self-Healing](./docs/Self%20heal3.png)
+
 ![Test 2 - ArgoCD Self-Healing](./docs/Self%20heal4.png)
 
 
@@ -88,14 +108,19 @@ ab -n 5000 -c 50 http://app.20.24.246.38.nip.io/api/health
 
 **Screenshots:**
 <!-- Add ab terminal screenshot below -->
-![Test 3A - ApacheBench Output]()
+**ApacheBench Output**
+![Test 3A - ApacheBench Output](./docs/Load%20test1.png)
+
+![Test 3A - ApacheBench Output](./docs/Load%20test2.png)
+
+![Test 3A - ApacheBench Output](./docs/Load%20test3.png)
 
 <!-- Add Grafana dashboard screenshot below -->
-![Test 3B - Grafana Metrics Spike](./docs/Load%20test1.png)
-![Test 3B - Grafana Metrics Spike](./docs/Load%20test2.png)
-![Test 3B - Grafana Metrics Spike](./docs/Load%20test3.png)
+**Grafana Metrics**
 ![Test 3B - Grafana Metrics Spike](./docs/Load%20test4.png)
+
 ![Test 3B - Grafana Metrics Spike](./docs/Load%20test5.png)
+
 ![Test 3B - Grafana Metrics Spike](./docs/Load%20test6.png)
 
 ---
@@ -112,13 +137,22 @@ Pushed a frontend change to `main` to trigger `.github/workflows/ci-cd.yml`, the
 
 **Screenshots:**
 <!-- Add GitHub Actions run screenshot below -->
+**New Changes Deployed**
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback1.png)
+
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback2.png)
+
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback3.png)
+
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback4.png)
+
+**Rollback**
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback5.png)
+
 ![Test 4B - Live App on AKS](./docs/Live%20App.png)
+
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback6.png)
+
 ![Test 4A - GitHub Actions OIDC Run](./docs/Rollback7.png)
 
 
