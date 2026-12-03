@@ -131,26 +131,6 @@ az keyvault secret set --vault-name <key_vault_name> --name supabase-service-rol
 
 ---
 
-## Screenshots
-
-**Live Application (React + FastAPI + Supabase)**
-![Live Application](./docs/Live%20App.png)
-
-**GitHub Actions (OIDC CI/CD)**
-![GitHub Actions](./docs/Main2.png)
-
-**ArgoCD Applications**
-![ArgoCD Dashboard](./docs/Main3.png)
-
-**AKS Workloads & Resource Visualizer (Azure Portal)**
-![AKS Resource Visualizer](./docs/Main4.png)
-![AKS Workloads](./docs/Main5.png)
-
-**Supabase Table Editor**
-![Supabase Table Editor](./docs/Main6.png)
-
----
-
 ## Verification
 
 See **[Test Report.md](./Test%20Report.md)** for post-deployment tests covering pod recovery, ArgoCD drift self-healing, load testing, and OIDC CI/CD rollbacks.
