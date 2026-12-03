@@ -1,0 +1,68 @@
+name: CI/CD - Test, Build & GitOps Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # Required for Azure OIDC
+  contents: write   # Required to update GitOps image tags
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python & run backend tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install -r apps/backend/requirements.txt
+          PYTHONPATH=apps/backend pytest apps/backend/tests -v
+
+      - name: Set up Node & build frontend
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          npm --prefix apps/frontend ci
+          npm --prefix apps/frontend run build
+
+  build-and-update-gitops:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure OIDC Login (Passwordless)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR & Push Images
+        run: |
+          az acr login --name ${{ vars.ACR_NAME }}
+          TAG=${GITHUB_SHA::7}
+          ACR=${{ vars.ACR_LOGIN_SERVER }}
+
+          docker build -t $ACR/backend:$TAG ./apps/backend
+          docker push $ACR/backend:$TAG
+
+          docker build -t $ACR/frontend:$TAG ./apps/frontend
+          docker push $ACR/frontend:$TAG
+
+      - name: Update Helm image tags for ArgoCD
+        run: |
+          TAG=${GITHUB_SHA::7}
+          sed -i "s|tag: .*|tag: $TAG|g" gitops/charts/fullstack-app/values.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(gitops): bump image tag to $TAG [skip ci]" || exit 0
+          git push
