@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/your-github-user/your-repo.git
+    repoURL: https://github.com/Ashuj56/Fullstack-GitOps-Platform
     targetRevision: main
     path: gitops/observability
   destination:
