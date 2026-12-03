@@ -12,12 +12,12 @@ serviceAccountName: fullstack-app-sa
 
 backend:
   image: acrfullstackgitopsplatform.azurecr.io/backend
-  tag: latest
+  tag: 78430d7
   replicas: 2
   port: 8000
 
 frontend:
   image: acrfullstackgitopsplatform.azurecr.io/frontend
-  tag: latest
+  tag: 78430d7
   replicas: 2
   port: 8080
