@@ -1,6 +1,6 @@
 # Single-environment values for Full-Stack GitOps Platform
 
-domain: app.example.nip.io
+domain: app.20.24.246.38.nip.io
 clusterIssuer: letsencrypt
 
 azure:
