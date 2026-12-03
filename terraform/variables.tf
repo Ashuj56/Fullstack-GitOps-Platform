@@ -1,13 +1,13 @@
 variable "project_name" {
   description = "Base name prefix for all Azure resources (lowercase alphanumeric and hyphens)."
   type        = string
-  default     = "gitops-platform"
+  default     = "fullstack-gitops-platform"
 }
 
 variable "location" {
   description = "Azure region where all resources will be deployed."
   type        = string
-  default     = "eastus"
+  default     = "eastasia"
 }
 
 variable "aks_node_count" {
@@ -19,13 +19,13 @@ variable "aks_node_count" {
 variable "aks_vm_size" {
   description = "VM size for the AKS default node pool."
   type        = string
-  default     = "Standard_D2s_v3"
+  default     = "Standard_D2as_v5"
 }
 
 variable "github_repository" {
   description = "GitHub repository in 'owner/repo' format for OIDC federated authentication."
   type        = string
-  default     = "your-org/your-repo"
+  default     = "Ashuj56/Fullstack-GitOps-Platform"
 }
 
 variable "app_namespace" {

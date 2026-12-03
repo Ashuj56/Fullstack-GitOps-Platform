@@ -61,6 +61,14 @@ resource "azurerm_role_assignment" "kv_secrets_user" {
   principal_id         = azurerm_user_assigned_identity.app.principal_id
 }
 
+data "azurerm_client_config" "current" {}
+
+resource "azurerm_role_assignment" "kv_secrets_officer" {
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
 # Bind the Managed Identity to the Kubernetes ServiceAccount in AKS
 resource "azurerm_federated_identity_credential" "app" {
   name                = "fic-${var.project_name}-app"

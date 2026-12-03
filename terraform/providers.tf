@@ -9,10 +9,25 @@ terraform {
   }
 }
 
+
+
 provider "azurerm" {
+  resource_provider_registrations = "none"
+
   features {
     key_vault {
       purge_soft_delete_on_destroy = true
     }
   }
 }
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "rg-tfstate"
+    storage_account_name = "sttfstatefgp"
+    container_name       = "tfstate"
+    key                  = "fullstack-gitops.tfstate"
+    use_oidc             = true
+  }
+}
+

@@ -4,20 +4,20 @@ domain: app.example.nip.io
 clusterIssuer: letsencrypt
 
 azure:
-  tenantId: "00000000-0000-0000-0000-000000000000"
-  keyVaultName: "kv-gitops-platform"
-  workloadIdentityClientId: "00000000-0000-0000-0000-000000000000"
+  tenantId: "2afa3f6d-d798-4ab4-9778-fd5aed04b352"
+  keyVaultName: "kv-fullstack-gitops-plat"
+  workloadIdentityClientId: "41b2fa6c-9264-4865-b092-ef14bbe9e3ea"
 
 serviceAccountName: fullstack-app-sa
 
 backend:
-  image: acrgitopsplatform.azurecr.io/backend
+  image: acrfullstackgitopsplatform.azurecr.io/backend
   tag: latest
   replicas: 2
   port: 8000
 
 frontend:
-  image: acrgitopsplatform.azurecr.io/frontend
+  image: acrfullstackgitopsplatform.azurecr.io/frontend
   tag: latest
   replicas: 2
   port: 8080
