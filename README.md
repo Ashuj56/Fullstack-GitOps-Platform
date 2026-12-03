@@ -1,58 +1,80 @@
-# Full-Stack GitOps & Observability Platform on AKS
+# Full-Stack GitOps & Observability on AKS
 
-Single-environment, production-structured platform deploying **React + FastAPI + Supabase Cloud** onto **Azure Kubernetes Service (AKS)** with:
-- **Modular Terraform IaC** (`terraform/modules/`): Network, ACR, AKS (Workload Identity + Key Vault CSI Driver), Azure Key Vault, and GitHub Actions OIDC.
-- **Azure Key Vault Secrets Provider**: Syncs Supabase secrets directly into Kubernetes via Workload Identity (no static secrets in Git or manual `kubectl create secret`).
-- **Passwordless OIDC CI/CD** (`.github/workflows/`): GitHub Actions authenticates to Azure via `azure/login@v2` OIDC federation.
-- **ArgoCD App-of-Apps** (`gitops/`): Manages `ingress-nginx`, `cert-manager` (Let's Encrypt), `kube-prometheus-stack` (Prometheus + Grafana), and the `fullstack-app` Helm chart.
+This project deploys a **React + FastAPI + Supabase** web application onto **Azure Kubernetes Service (AKS)** using **Terraform**, **GitHub Actions (OIDC)**, **ArgoCD**, **Azure Key Vault**, **NGINX Ingress + Cert-Manager**, and **Prometheus + Grafana**.
+
+Post-deployment test results and screenshots are documented in the **[Test Report](./Test%20Report.md)**.
+
+---
+
+## Architecture
+
+![Architecture Diagram](./docs/Architecture%20diagram.jpg)
+
+
+
+---
+
+## What's Inside
+
+- **`terraform/`** — Modular Terraform setup (`network`, `acr`, `aks`, `keyvault`, `oidc`) for provisioning the cluster, registry, Key Vault, and passwordless GitHub OIDC identity.
+- **`apps/backend/`** — FastAPI service connected to Supabase Cloud, exposing `/api/health`, `/api/items`, and `/metrics` for Prometheus.
+- **`apps/frontend/`** — React + Vite (TypeScript) UI served by Nginx.
+- **`gitops/`** — ArgoCD App-of-Apps setup managing `ingress-nginx`, `cert-manager`, `kube-prometheus-stack`, a custom Grafana dashboard, and the `fullstack-app` Helm chart.
+- **`.github/workflows/`** — CI/CD workflows using `azure/login@v2` with OIDC (no static Azure credentials).
+
+---
 
 ## Run Locally
 
 ### 1. Backend (FastAPI)
-Create `apps/backend/.env` with your Supabase Cloud credentials:
+
+Create `apps/backend/.env`:
 ```env
 SUPABASE_URL=https://<your-project>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
 ```
-Install dependencies, run tests, and start the API server:
+
+Install packages, run unit tests, and start the API:
 ```powershell
 cd apps/backend
 python -m pip install -r requirements.txt
 $env:PYTHONPATH="."; python -m pytest tests -v
 uvicorn app.main:app --reload --port 8000
 ```
-- API Health: `http://localhost:8000/api/health`
-- Prometheus Metrics: `http://localhost:8000/metrics`
+- Health check: `http://localhost:8000/api/health`
+- Metrics: `http://localhost:8000/metrics`
 
 ### 2. Frontend (React + Vite)
+
 Create `apps/frontend/.env` (optional if using backend-only Supabase):
 ```env
 VITE_SUPABASE_URL=https://<your-project>.supabase.co
 VITE_SUPABASE_ANON_KEY=<your-anon-key>
 ```
-Install dependencies and start the dev server (proxies `/api` to `http://localhost:8000`):
+
+Start the dev server (proxies `/api` to port `8000`):
 ```powershell
 cd apps/frontend
 npm install
 npm run dev
 ```
-- Frontend UI: `http://localhost:5173`
+- App URL: `http://localhost:5173`
 
 ---
 
-## Quick Start (AKS Deployment)
+## Deploy to AKS
 
 ### 1. Provision Azure Infrastructure
 ```powershell
 cd terraform
 cp terraform.tfvars.example terraform.tfvars
-# Edit terraform.tfvars with your project_name and github_repository (owner/repo)
+# Update project_name and github_repository in terraform.tfvars
 terraform init
 terraform apply
 ```
 
-### 2. Populate Supabase Secrets in Azure Key Vault
-Create a `items` table in Supabase Cloud:
+### 2. Set Up Supabase Table & Key Vault Secrets
+Run this SQL in your Supabase SQL Editor:
 ```sql
 create table if not exists items (
   id bigint generated always as identity primary key,
@@ -61,27 +83,74 @@ create table if not exists items (
   created_at timestamptz default now()
 );
 ```
-Store your Supabase credentials in the provisioned Key Vault:
+
+Add the Supabase credentials to Azure Key Vault:
 ```powershell
 az keyvault secret set --vault-name <key_vault_name> --name supabase-url --value "https://<project>.supabase.co"
 az keyvault secret set --vault-name <key_vault_name> --name supabase-anon-key --value "<anon-key>"
 az keyvault secret set --vault-name <key_vault_name> --name supabase-service-role-key --value "<service-role-key>"
 ```
 
-### 3. Configure GitOps & GitHub OIDC Variables
-1. Update `repoURL` in `gitops/bootstrap/root-app.yaml` and `gitops/apps/*.yaml` to your repository URL.
-2. Update `gitops/charts/fullstack-app/values.yaml` with `tenantId`, `keyVaultName`, `workloadIdentityClientId`, `domain`, and ACR image names from `terraform output`.
-3. In GitHub Repository **Settings → Variables → Actions**, add:
-   - `AZURE_CLIENT_ID` (`github_oidc_client_id` output)
-   - `AZURE_TENANT_ID` (`tenant_id` output)
+### 3. Update Repo & GitHub Variables
+1. Set your `repoURL` in `gitops/bootstrap/root-app.yaml` and `gitops/apps/*.yaml`.
+2. Fill in `tenantId`, `keyVaultName`, `workloadIdentityClientId`, `domain`, and ACR image paths in `gitops/charts/fullstack-app/values.yaml` using the `terraform output` values.
+3. Add these variables in GitHub **Settings → Variables → Actions**:
+   - `AZURE_CLIENT_ID` (`github_oidc_client_id`)
+   - `AZURE_TENANT_ID` (`tenant_id`)
    - `AZURE_SUBSCRIPTION_ID`
    - `ACR_NAME` & `ACR_LOGIN_SERVER`
 
-### 4. Bootstrap ArgoCD on AKS
+### 4. Bootstrap ArgoCD
 ```powershell
 ./scripts/bootstrap.ps1 -ResourceGroup <resource_group_name> -ClusterName <aks_cluster_name>
 ```
 
-### 5. Access Dashboards
-- **ArgoCD UI**: `kubectl port-forward svc/argocd-server -n argocd 8080:443`
-- **Grafana UI**: `kubectl port-forward svc/kube-prometheus-stack-grafana -n monitoring 3000:80` (check **FastAPI & Full-Stack Observability** dashboard)
+### 5. Open Dashboards
+- **ArgoCD:** `kubectl port-forward svc/argocd-server -n argocd 8080:443`
+- **Grafana:** `kubectl port-forward svc/kube-prometheus-stack-grafana -n monitoring 3000:80`
+
+---
+
+## Screenshots
+
+**Live Application (React + FastAPI + Supabase)**
+![Live Application](./docs/Live%20App.png)
+
+**GitHub Actions (OIDC CI/CD)**
+![GitHub Actions](./docs/Main2.png)
+
+**ArgoCD Applications**
+![ArgoCD Dashboard](./docs/Main3.png)
+
+**AKS Workloads & Resource Visualizer (Azure Portal)**
+![AKS Resource Visualizer](./docs/Main4.png)
+![AKS Workloads](./docs/Main5.png)
+
+**Supabase Table Editor**
+![Supabase Table Editor](./docs/Main6.png)
+
+---
+
+## Screenshots
+
+**Live Application (React + FastAPI + Supabase)**
+![Live Application](./docs/Live%20App.png)
+
+**GitHub Actions (OIDC CI/CD)**
+![GitHub Actions](./docs/Main2.png)
+
+**ArgoCD Applications**
+![ArgoCD Dashboard](./docs/Main3.png)
+
+**AKS Workloads & Resource Visualizer (Azure Portal)**
+![AKS Resource Visualizer](./docs/Main4.png)
+![AKS Workloads](./docs/Main5.png)
+
+**Supabase Table Editor**
+![Supabase Table Editor](./docs/Main6.png)
+
+---
+
+## Verification
+
+See **[Test Report.md](./Test%20Report.md)** for post-deployment tests covering pod recovery, ArgoCD drift self-healing, load testing, and OIDC CI/CD rollbacks.
